@@ -288,12 +288,12 @@ python demo_app.py --model out/stage2_roberta_v3/best
 
 ## 9. 발표 자료
 
-| 파일 | 내용 |
-|---|---|
-| [`presentation/proposal.html`](presentation/proposal.html) | 프로포절 발표 (17장) |
-| [`presentation/final.html`](presentation/final.html) | 최종 발표 (26장) |
+| 발표 | 바로 보기 | 파일 |
+|---|---|---|
+| 프로포절 발표 (17장) | [슬라이드 열기](https://andearyougela.github.io/korean-student-pii-ner/presentation/proposal.html) | [`presentation/proposal.html`](presentation/proposal.html) |
+| 최종 발표 (26장) | [슬라이드 열기](https://andearyougela.github.io/korean-student-pii-ner/presentation/final.html) | [`presentation/final.html`](presentation/final.html) |
 
-파일을 내려받아 크롬이나 엣지로 열면 됩니다. 방향키(→)나 클릭으로 넘기고, F11을 누르면 전체 화면이 됩니다. 발표 자료 속 개인정보는 ㅇㅇㅇ로 가렸습니다.
+**슬라이드 열기**를 누르면 GitHub Pages로 브라우저에서 바로 열립니다. 방향키(→)나 클릭으로 넘기고, F11을 누르면 전체 화면이 됩니다. 발표 자료 속 개인정보는 ㅇㅇㅇ로 가렸습니다.
 
 ## 10. 폴더 구조
 
