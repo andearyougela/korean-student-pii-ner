@@ -217,29 +217,76 @@ GPU가 없는 노트북(LG gram, Intel Core Ultra 5 CPU)에서 문장당 약 60~
 
 ## 7. 실행 방법
 
-```bash
-pip install torch transformers datasets seqeval accelerate gradio
+### 7.1 실행 환경
 
-# 데이터 생성 → 학습
+| 구분 | 환경 |
+|---|---|
+| 학습 | Windows, Python 3.11 (conda), PyTorch 2.11 + CUDA 12.8, NVIDIA RTX 3080 (학교 실습실) |
+| 평가·데모 | Windows 노트북(LG gram, Intel Core Ultra 5), **GPU 없음**, Anaconda, PyTorch 2.15 (CPU), transformers 5.25 |
+| 필요한 라이브러리 | `torch`, `transformers`, `datasets`, `seqeval`, `accelerate`, `gradio` (`requirements.txt`) |
+
+학습은 GPU가 있어야 빠르고(2단계 학습 약 40초, RTX 3080 기준), 평가와 데모는 CPU만으로 동작합니다.
+
+### 7.2 실행 명령
+
+```bash
+pip install -r requirements.txt
+
+# 1) 학생 문서 합성 데이터 생성 → data/ 폴더에 train_A·dev_A·eval_B.jsonl
 python make_student_data.py
+
+# 2) 1단계 학습: KLUE-NER을 Hugging Face에서 자동으로 내려받아 학습 → out/stage1_roberta/best
 python train_stage1.py
+
+# 3) 2단계 학습: 학생 문서 + KLUE 3,000문장 혼합 → out/stage2_roberta_v3/best
 python train_stage2.py --init out/stage1_roberta/best --out out/stage2_roberta_v3
 
-# 평가
+
+# 4) 평가: 정규식 기준선 vs 모델 비교 (평가② 40문장)
 python evaluate.py --model out/stage2_roberta_v3/best --data eval_real.txt
 
-# 데모 실행 후 터미널에 나온 http://127.0.0.1:7860 을 브라우저로 열기
+
+# 5) 데모: 터미널에 나온 http://127.0.0.1:7860 을 브라우저로 열기
 python demo_app.py --model out/stage2_roberta_v3/best
 ```
 
-**학습 없이 데모만 실행하기**
-1. 학습된 모델(약 400MB)은 GitHub 용량 제한 때문에 따로 공유합니다: [model_final_v3.zip 내려받기](모델_공유_링크)
-2. 압축을 풀어 `out/stage2_roberta_v3/best` 폴더에 넣습니다.
-3. `pip install -r requirements.txt` 후 `run_demo.bat`을 더블클릭하면 브라우저가 열립니다(Windows, Anaconda 기준).
+**참고**
+- 학습된 모델 파일(약 400MB)은 GitHub 용량 제한 때문에 저장소에 포함하지 않았습니다. 위 1)~3)을 실행하면 같은 설정으로 다시 만들 수 있습니다.
+- 모델이 `out/stage2_roberta_v3/best`에 있으면 Windows에서는 `run_demo.bat`을 더블클릭해도 데모가 실행됩니다(Anaconda 기준, 인터넷 없이 동작).
 
 > 공개 저장소에서는 예시 문장과 평가 문장(`eval_real.txt`)의 작성자 개인정보를 가짜 값(김서진, 20231234 등)으로 바꿨습니다. 그래서 평가②를 다시 실행하면 위 표와 수치가 조금 다를 수 있습니다.
 
-## 8. 폴더 구조
+## 8. 데이터셋 정보
+
+### 8.1 공개 데이터셋 — KLUE-NER (1단계 학습)
+
+| 항목 | 내용 |
+|---|---|
+| 이름 | KLUE-NER (Korean Language Understanding Evaluation, 개체명 인식 과제) |
+| 출처 | [Hugging Face `klue/klue` (config: `ner`)](https://huggingface.co/datasets/klue/klue) · [KLUE GitHub](https://github.com/KLUE-benchmark/KLUE) |
+| 논문 | Park et al., *KLUE: Korean Language Understanding Evaluation*, NeurIPS 2021 Datasets and Benchmarks ([arXiv:2105.09680](https://arxiv.org/abs/2105.09680)) |
+| 라이선스 | CC BY-SA 4.0 |
+| 사용 방법 | `train_stage1.py`가 실행 시 자동으로 내려받음(데이터 파일은 저장소에 포함하지 않음). 6종 라벨 중 PS→이름, OG→기관, LC→장소, DT→날짜로 바꾸고 TI(시간)·QT(수량)는 O로 처리. 글자 단위 라벨을 토큰 단위로 정렬 |
+
+### 8.2 직접 만든 데이터 ① — 학생 문서 합성 데이터 (2단계 학습, 평가①)
+
+실제 개인정보를 쓰지 않기 위해, **빈칸이 있는 문장 틀에 가짜 값을 넣어 문장과 정답 라벨을 함께 자동 생성**했습니다. 생성 코드는 `make_student_data.py`이고, 데이터 파일은 저장소에 넣지 않았습니다(실행하면 같은 파일이 다시 만들어집니다).
+
+1. **문장 틀 작성**: 자기소개서·보고서·회의록·안내문 말투로 문장 틀 71개를 직접 작성했습니다. 예: `{NAME}는 {DATE} {PLACE}에서 봉사활동을 했다.`
+2. **가짜 값 목록**: 성 30개 × 이름 목록, 학교·회사·학과·장소·주소 목록, 무작위 전화번호(010-xxxx-xxxx)·이메일·학번·날짜 생성 함수로 값을 채웁니다. 조사(이/가, 은/는 등)는 받침에 맞게 자동으로 붙입니다.
+3. **헷갈리는 사례를 일부러 포함**: 성 없이 쓴 이름(`서진이`), 일반 단어와 같은 이름(하늘·보람·한결), 기관과 장소의 구분(서울대 vs 서울대공원), 학번처럼 생긴 숫자(주문번호·인증번호 → 정답 O), 기술 이름(Python·Git → 정답 O).
+4. **틀 암기 방지 분할**: 문장 틀을 그룹 A(57개, 학습)와 그룹 B(14개, 평가①)로 나누고, 이름 목록도 A(36개)와 B(18개)로 겹치지 않게 나눴습니다.
+5. **생성 규모**: 학습 5,000문장(`train_A`), 학습 중 확인 500문장(`dev_A`), 평가① 1,000문장(`eval_B`). 무작위 시드를 고정(1·2·3)해 다시 실행해도 같은 데이터가 나옵니다.
+6. **버전**: v1(틀 42개) → v2(학번 문맥 다양화) → v3(초·중·고 `○학년 ○반 ○번`, 8~10자리 학번, 기술 이름 반례 추가, 그룹 A 57개). 평가① 데이터(그룹 B)는 모든 버전에서 동일합니다.
+
+### 8.3 직접 만든 데이터 ② — 평가② 실제 말투 문장 (`eval_real.txt`)
+
+- 합성 문장 틀과 겹치지 않게 자기소개서·보고서·회의록·카톡·메일 말투로 쓴 **40문장(개인정보 49개, 개인정보 없는 문장 11개)** 입니다.
+- 초안은 생성형 AI(Claude)로 작성하고, 직접 검수해 정답 라벨을 붙였습니다. 모든 이름·번호는 가짜 값입니다.
+- 표기 방식: `[값|라벨]` (예: `[김서진|NAME]은 [가람대학교|ORG]에 다닌다.`), 라벨은 NAME·ORG·LOC·DATE·PHONE·EMAIL·SID.
+- 결과를 본 뒤 문장이나 규칙을 고치지 않았습니다(평가용으로만 사용). 작은 직접 작성 파일이라 재현을 위해 저장소에 포함했습니다.
+
+## 9. 폴더 구조
 
 ```
 korean-student-pii-ner/
@@ -256,7 +303,7 @@ korean-student-pii-ner/
 └── images/               # README 실행 화면
 ```
 
-## 9. 참고
+## 10. 참고
 
 - Park et al., *KLUE: Korean Language Understanding Evaluation*, NeurIPS 2021 Datasets and Benchmarks
 - [klue/roberta-base](https://huggingface.co/klue/roberta-base) · [monologg/koelectra-base-v3-discriminator](https://huggingface.co/monologg/koelectra-base-v3-discriminator)
