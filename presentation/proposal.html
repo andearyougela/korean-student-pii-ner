@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NLP 프로젝트 프로포절 — 학생 문서 속 개인정보를 찾는 한국어 NER 모델</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&display=swap">
+<style>
+html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:"Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
+section{position:absolute;inset:0;width:1920px;height:1080px;box-sizing:border-box;overflow:hidden;color:#000;font-size:32px;line-height:normal;background:#fff}
+section:not(.on){display:none!important}
+section>*:not([style*="position:absolute"]):not(x-connector){position:relative}
+h1,h2,h3,p,ul,ol{margin:0}
+h1{font-size:96px;font-weight:600}h2{font-size:64px;font-weight:600}h3{font-size:44px;font-weight:600}p{font-size:32px;font-weight:400}
+x-shape{display:block;flex:none}
+x-shape[kind=ellipse]{border-radius:50%}
+x-shape[kind=arrow-right]{clip-path:polygon(0 30%,60% 30%,60% 0,100% 50%,60% 100%,60% 70%,0 70%)}
+x-shape[kind=arrow-down]{clip-path:polygon(30% 0,70% 0,70% 60%,100% 60%,50% 100%,0 60%,30% 60%)}
+x-shape[kind=line]{box-sizing:border-box}
+x-connector{display:none}
+#nav{position:fixed;right:18px;bottom:12px;color:#aaa;font:14px system-ui;user-select:none}
+@media print{html,body{background:#fff;overflow:visible;height:auto}#stage{position:static;transform:none!important}section{position:relative;page-break-after:always}section:not(.on){display:revert!important}#nav{display:none}@page{size:1920px 1080px;margin:0}}
+</style></head><body>
+<div id="stage">
+<section id="cover-a" data-transition="fade" style="display:flex; flex-direction:column; gap:56px; justify-content:center; padding:128px; background:#efeff3">
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 0% 0%, #4a4ae6 0%, #efeff300 40%)">
+  </div>
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 26% 22%, #f7c6b0 0%, #efeff300 30%)">
+  </div>
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 100% 100%, #d9d9fa 0%, #efeff300 38%)">
+  </div>
+  <p style="position:absolute; top:96px; left:128px; width:600px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#f7f6ff">NLP Project Proposal</p>
+  <div style="display:flex; flex-direction:column; gap:32px">
+    <h1 style="font-family:'Noto Serif KR', Georgia, serif; font-size:96px; font-weight:600; line-height:1.18; letter-spacing:-1px; color:#1e1e24">학생 문서 속 개인정보를 찾는<br>한국어 NER 모델 Fine-tuning</h1>
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:40px; font-weight:500; color:#1e1e24">Korean PII Named Entity Recognition for Student Documents</p>
+  </div>
+  <div style="display:flex; flex-direction:column; gap:40px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:500; color:#2b2b33">자연어처리 수업 · 프로젝트 제안 발표</p>
+    <x-shape kind="line" style="width:1664px; height:2px; flex:0 0 auto; background:#8a8a94"></x-shape>
+  </div>
+</section>
+
+<section id="toc" data-transition="fade" style="background:#EDEDF0;color:#2B2224;font-family:'Noto Serif KR', Georgia, serif;padding:128px;display:flex;flex-direction:row;align-items:center;justify-content:space-between">
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 104% 46%, #4848E2 0%, rgba(237,237,240,0) 34%)"></div>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 86% 92%, #F6C1AA 0%, rgba(237,237,240,0) 30%)"></div>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 96% 6%, #D6D3F6 0%, rgba(237,237,240,0) 24%)"></div>
+<h1 style="width:600px;font-family:'Noto Serif KR', Georgia, serif;font-size:140px;font-weight:500;line-height:1.1;color:#2B2224">목차</h1>
+<div style="width:780px;display:flex;flex-direction:column;gap:28px">
+<p style="font-size:50px;font-weight:600;line-height:1.3;color:#2B2224">01. 문제 정의</p>
+<p style="font-size:50px;font-weight:600;line-height:1.3;color:#2B2224">02. 연구 배경과 필요성</p>
+<p style="font-size:50px;font-weight:600;line-height:1.3;color:#2B2224">03. 데이터셋 구성</p>
+<p style="font-size:50px;font-weight:600;line-height:1.3;color:#2B2224">04. 모델과 Fine-tuning</p>
+<p style="font-size:50px;font-weight:600;line-height:1.3;color:#2B2224">05. 평가 계획</p>
+<p style="font-size:50px;font-weight:600;line-height:1.3;color:#2B2224">06. 차별점과 기대효과</p>
+</div>
+</section>
+
+<section id="task" data-transition="fade" style="background:#ededf0">
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 0% 100%, #f6c1aa 0%, #ededf000 36%)">
+  </div>
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 100% 0%, #dcdaf7 0%, #ededf000 26%)">
+  </div>
+  <div id="p7788eab43174r0-22712ab3" style="position:absolute; top:112px; left:128px; width:860px; height:856px; display:flex; flex-direction:column; gap:28px">
+    <h2 style="font-family:'Noto Serif KR', Georgia, serif; font-size:72px; font-weight:600; line-height:1.15; color:#1e1a1c">문제 정의</h2>
+  </div>
+  <div id="p7788eab43174r1-22712ab3" style="position:absolute; top:112px; left:1084px; width:708px; height:856px; display:flex; flex-direction:column; gap:26px; justify-content:center">
+    <div style="display:flex; flex-direction:row; gap:22px; align-items:start">
+      <svg xmlns="http://www.w3.org/2000/svg" aria-label="" viewBox="0 0 40 40" style="width:44px; height:44px"><g fill="none" stroke="#3434C8" stroke-width="3"><circle cx="20" cy="11" r="8"/><circle cx="20" cy="29" r="8"/><circle cx="11" cy="20" r="8"/><circle cx="29" cy="20" r="8"/></g></svg>
+      <div style="display:flex; flex-direction:column; gap:6px; flex:1">
+        <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a1c">Task</h3>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:29px; font-weight:500; line-height:1.45; color:#2b2224">문장의 조각(토큰)마다 개인정보인지,<br>어떤 종류인지 맞히는 토큰 분류 문제</p>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:row; gap:22px; align-items:start">
+      <svg xmlns="http://www.w3.org/2000/svg" aria-label="" viewBox="0 0 40 40" style="width:44px; height:44px"><g fill="none" stroke="#3434C8" stroke-width="3"><circle cx="20" cy="11" r="8"/><circle cx="20" cy="29" r="8"/><circle cx="11" cy="20" r="8"/><circle cx="29" cy="20" r="8"/></g></svg>
+      <div style="display:flex; flex-direction:column; gap:6px; flex:1">
+        <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a1c">Input</h3>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:29px; font-weight:500; line-height:1.45; color:#2b2224">자소서·동아리 보고서·팀플 회의록처럼<br>학생이 생성형 AI에 맡기는 문서의 문장</p>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:row; gap:22px; align-items:start">
+      <svg xmlns="http://www.w3.org/2000/svg" aria-label="" viewBox="0 0 40 40" style="width:44px; height:44px"><g fill="none" stroke="#3434C8" stroke-width="3"><circle cx="20" cy="11" r="8"/><circle cx="20" cy="29" r="8"/><circle cx="11" cy="20" r="8"/><circle cx="29" cy="20" r="8"/></g></svg>
+      <div style="display:flex; flex-direction:column; gap:6px; flex:1">
+        <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a1c">Output</h3>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:29px; font-weight:500; line-height:1.45; color:#2b2224">조각별 라벨(개인정보가 아니면 O),<br>학습은 개체의 시작·안쪽을 구분하는 BIO 태깅</p>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:row; gap:22px; align-items:start">
+      <svg xmlns="http://www.w3.org/2000/svg" aria-label="" viewBox="0 0 40 40" style="width:44px; height:44px"><g fill="none" stroke="#3434C8" stroke-width="3"><circle cx="20" cy="11" r="8"/><circle cx="20" cy="29" r="8"/><circle cx="11" cy="20" r="8"/><circle cx="29" cy="20" r="8"/></g></svg>
+      <div style="display:flex; flex-direction:column; gap:6px; flex:1">
+        <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a1c">라벨 종류 (7종)</h3>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:29px; font-weight:500; line-height:1.45; color:#2b2224">이름, 기관(학교·회사), 주소·장소, 날짜,<br>전화번호, 이메일, 학번</p>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:row; gap:22px; align-items:start">
+      <svg xmlns="http://www.w3.org/2000/svg" aria-label="" viewBox="0 0 40 40" style="width:44px; height:44px"><g fill="none" stroke="#3434C8" stroke-width="3"><circle cx="20" cy="11" r="8"/><circle cx="20" cy="29" r="8"/><circle cx="11" cy="20" r="8"/><circle cx="29" cy="20" r="8"/></g></svg>
+      <div style="display:flex; flex-direction:column; gap:6px; flex:1">
+        <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a1c">활용</h3>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:29px; font-weight:500; line-height:1.45; color:#2b2224">찾은 정보를 가명으로 바꿔 AI에 보내고,<br>받은 답변은 원래 값으로 복원 (Part 2)</p>
+      </div>
+    </div>
+  </div>
+  <p id="p7788eab43174r0_1-22712ab3" style="position:absolute; top:214px; left:128px; width:860px; height:92px; font-family:'Noto Serif KR', Georgia, serif; font-size:40px; font-weight:500; line-height:1.4; color:#1e1a1c">문장을 입력받아 어떤 단어가 <b>어떤 종류의 개인정보</b>인지<br>표시하는 <b><u>개체명 인식(NER)</u></b> 문제를 다룹니다.</p>
+  <div id="p7788eab43174r0_2-22712ab3" style="position:absolute; top:340px; left:128px; width:860px; height:600px; display:flex; flex-direction:column; gap:18px; padding:32px; background:#fafafc; border:1px solid #d9d9e4; border-radius:20px; box-shadow:0 8px 24px #4848e214">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; letter-spacing:2px; color:#3434c8">INPUT · 문장</p>
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:32px; font-weight:600; line-height:1.5; color:#1e1a1c">ㅇㅇㅇ은 ㅇㅇㅇ대 AI융합학과 3학년이며,<br>연락처는 010-1234-5678입니다.</p>
+    <div style="display:flex; flex-direction:row; justify-content:center">
+      <x-shape kind="arrow-down" style="width:36px; height:56px; background:#3434c8"></x-shape>
+    </div>
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; letter-spacing:2px; color:#3434c8">OUTPUT · 라벨 (단어로 묶어 표시)</p>
+    <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:12px">
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a1c; background:#ffffff; border:3px solid #3434c8; border-radius:10px">ㅇㅇㅇ</p>
+        <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">이름</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:500; color:#2b2224; background:#ffffff; border:2px solid #8e8e9a; border-radius:10px">은</p>
+        <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a1c; background:#ffffff; border:3px solid #3434c8; border-radius:10px">ㅇㅇㅇ대</p>
+        <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">기관</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:500; color:#2b2224; background:#ffffff; border:2px solid #8e8e9a; border-radius:10px">AI융합학과</p>
+        <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:500; color:#2b2224; background:#ffffff; border:2px solid #8e8e9a; border-radius:10px">3학년이며,</p>
+        <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:500; color:#2b2224; background:#ffffff; border:2px solid #8e8e9a; border-radius:10px">연락처는</p>
+        <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a1c; background:#ffffff; border:3px solid #3434c8; border-radius:10px">010-1234-5678</p>
+        <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">전화번호</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:500; color:#2b2224; background:#ffffff; border:2px solid #8e8e9a; border-radius:10px">입니다.</p>
+        <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="background" data-transition="fade" style="background:#dcdef9">
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 0% 62%, #f4c3b3 0%, #dcdef900 34%)">
+  </div>
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 100% 100%, #b4b9f3 0%, #dcdef900 30%)">
+  </div>
+  <h2 style="position:absolute; top:100px; left:128px; width:400px; font-family:'Noto Serif KR', Georgia, serif; font-size:84px; font-weight:600; line-height:1.15; color:#1e1a3c">연구 배경</h2>
+  <div style="position:absolute; top:112px; left:520px; width:3px; height:140px; display:flex; flex-direction:column; background:#3434c8; opacity:0.6">
+  </div>
+  <p style="position:absolute; top:104px; left:560px; width:1232px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:500; line-height:1.5; color:#1e1a3c">학생들은 자소서, 동아리 보고서, 팀플 회의록을 생성형 AI로 다듬습니다.<br>하지만 이 문서에는 <b>나와 다른 사람의 개인정보</b>가 들어 있고,<br>대부분 <b><u>첨삭에는 필요 없는 정보</u></b>입니다.</p>
+  <x-shape kind="line" style="position:absolute; top:282px; left:128px; width:1664px; height:2px; border:2px solid #3434c873"></x-shape>
+  <div style="position:absolute; top:306px; left:128px; width:1664px; display:flex; flex-direction:row; justify-content:space-between">
+    <div style="width:410px; height:430px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; background:#ffffffb3; border:4px solid #3434c8; border-radius:256px">
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:128px; font-weight:600; line-height:1; color:#1e1a3c">98%</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.35; text-align:center; color:#1e1a3c">취업 준비에 AI를<br>활용하는 취준생<br>(자소서 초안 작성 84%)</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:500; text-align:center; color:#3d3a66">진학사 캐치, Z세대<br>취준생 1,025명(2026)</p>
+    </div>
+    <div style="width:410px; height:430px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; background:#ffffffb3; border:4px solid #3434c8; border-radius:256px">
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:128px; font-weight:600; line-height:1; color:#1e1a3c">58%</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.35; text-align:center; color:#1e1a3c">업무 문서 처리에<br>개인 AI 계정을<br>쓰는 직원</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:500; text-align:center; color:#3d3a66">KPMG·멜버른대 조사</p>
+    </div>
+    <div style="width:410px; height:430px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; background:#ffffffb3; border:4px solid #3434c8; border-radius:256px">
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:128px; font-weight:600; line-height:1; color:#1e1a3c">33%</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.35; text-align:center; color:#1e1a3c">텍스트를 90% 넘게<br>가려도 실제로 보호되는<br>사람은 33% 수준</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:500; text-align:center; color:#3d3a66">티사이언티픽 연구(2026)</p>
+    </div>
+    <div style="width:410px; height:430px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; background:#ffffffb3; border:4px solid #3434c8; border-radius:256px">
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:128px; font-weight:600; line-height:1; color:#1e1a3c">금지</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.35; text-align:center; color:#1e1a3c">대학 생성형 AI 지침<br>개인정보 입력 금지</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:500; text-align:center; color:#3d3a66">국립순천대 AI 활용 지침</p>
+    </div>
+  </div>
+  <x-connector x1="333" y1="742" x2="700" y2="832" style="color:#3434c8; border-width:3px; border-style:dashed"></x-connector>
+  <x-connector x1="751" y1="742" x2="880" y2="832" style="color:#3434c8; border-width:3px; border-style:dashed"></x-connector>
+  <x-connector x1="1169" y1="742" x2="1040" y2="832" style="color:#3434c8; border-width:3px; border-style:dashed"></x-connector>
+  <x-connector x1="1587" y1="742" x2="1220" y2="832" style="color:#3434c8; border-width:3px; border-style:dashed"></x-connector>
+  <div style="position:absolute; top:836px; left:228px; width:1464px; display:flex; flex-direction:column; align-items:center; padding:20px 40px; background:#ffffffb3; border:2px solid #3434c8; border-radius:36px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.45; text-align:center; color:#1e1a3c">본 연구의 목적은 학생 문서 속 개인정보를 정확히 찾는 한국어 NER 모델을 학습시켜,<br><u>개인정보는 지키면서 생성형 AI는 안전하게 활용</u>하도록 돕는 것입니다.</p>
+  </div>
+</section>
+
+<section id="whynlp" data-transition="fade" style="background:#dcdef9">
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 0% 100%, #f4c3b3 0%, #dcdef900 32%)">
+  </div>
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 100% 0%, #b4b9f3 0%, #dcdef900 30%)">
+  </div>
+  <h2 style="position:absolute; top:96px; left:128px; width:560px; font-family:'Noto Serif KR', Georgia, serif; font-size:84px; font-weight:600; line-height:1.15; color:#1e1a3c">왜 NLP인가</h2>
+  <div style="position:absolute; top:108px; left:690px; width:3px; height:104px; display:flex; flex-direction:column; background:#3434c8; opacity:0.6">
+  </div>
+  <p style="position:absolute; top:104px; left:730px; width:1062px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.5; color:#1e1a3c">개인정보에는 <b>형식이 정해진 정보</b>와 <b>형식이 없는 정보</b>가 있습니다.<br>형식이 없는 정보는 <u>문맥을 이해해야만</u> 찾을 수 있습니다.</p>
+  <x-shape kind="line" style="position:absolute; top:248px; left:128px; width:1664px; height:2px; border:2px solid #3434c873"></x-shape>
+  <div style="position:absolute; top:262px; left:128px; width:1664px; display:grid; grid-template-columns:1fr 1fr 1fr">
+    <div style="display:flex; flex-direction:column; gap:10px; padding:18px 32px">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a3c">정형 정보</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; line-height:1.4; color:#2b2747">전화번호·이메일·학번처럼<br>형식이 정해진 정보<br>→ <b>정규식</b>으로 대부분 해결</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; padding:18px 32px; border-left:2px solid #3434c873">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a3c">비정형 정보</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; line-height:1.4; color:#2b2747">이름·학교·회사·주소처럼<br>형식이 없는 정보<br>→ <b>규칙만으로는</b> 어려움</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; padding:18px 32px; border-left:2px solid #3434c873">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a3c">그래서 하이브리드</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; line-height:1.4; color:#2b2747">정형 정보는 정규식 + 모델,<br>비정형 정보는<br><b>문맥을 학습한 NER 모델</b></p>
+    </div>
+  </div>
+  <div style="position:absolute; top:522px; left:128px; width:1664px; display:flex; flex-direction:row; gap:28px">
+    <div style="display:flex; flex-direction:column; gap:14px; flex:1; padding:22px 24px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:32px; font-weight:600; line-height:1.3; color:#1e1a3c">① 성씨 오탐</h3>
+      <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:12px">
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:center">
+          <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #8e8e9a; border-radius:10px"><u>정</u>말</p>
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:center">
+          <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #8e8e9a; border-radius:10px">감사했습니다</p>
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:10px">
+        <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#a33a22; background:#fbe3dc; border-radius:256px">규칙 → 이름 (오탐)</p>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:14px; flex:1; padding:22px 24px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:32px; font-weight:600; line-height:1.3; color:#1e1a3c">② 성 없는 이름</h3>
+      <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:12px">
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:center">
+          <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #3434c8; border-radius:10px">ㅇㅇ이</p>
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">이름</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:center">
+          <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #8e8e9a; border-radius:10px">와</p>
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:center">
+          <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #8e8e9a; border-radius:10px">팀을</p>
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:center">
+          <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #8e8e9a; border-radius:10px">이끌었다</p>
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:10px">
+        <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#a33a22; background:#fbe3dc; border-radius:256px">규칙 → 놓침 (미탐)</p>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:14px; flex:1; padding:22px 24px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:32px; font-weight:600; line-height:1.3; color:#1e1a3c">③ 같은 글자, 다른 의미</h3>
+      <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:12px">
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:center">
+          <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #3434c8; border-radius:10px">서울대</p>
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">기관</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:center">
+          <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #8e8e9a; border-radius:10px">재학</p>
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245">O</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:center">
+          <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #3434c8; border-radius:10px">서울대공원</p>
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">장소</p>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:10px">
+        <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#a33a22; background:#fbe3dc; border-radius:256px">규칙 → 둘 다 기관</p>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute; top:848px; left:228px; width:1464px; display:flex; flex-direction:column; align-items:center; padding:18px 40px; background:#ffffffb3; border:2px solid #3434c8; border-radius:36px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:32px; font-weight:600; line-height:1.4; text-align:center; color:#1e1a3c">→ 형식이 없는 정보는 문맥으로만 구분되므로, <u>문맥을 학습하는 NER 모델</u>이 필요합니다.</p>
+  </div>
+</section>
+
+<section id="ner" data-transition="fade" style="background:#ededf0">
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 100% 0%, #b4b9f3 0%, #ededf000 32%)">
+  </div>
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 0% 100%, #f6c1aa 0%, #ededf000 32%)">
+  </div>
+  <h2 style="position:absolute; top:92px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:80px; font-weight:600; line-height:1.15; color:#1e1a3c">NER(개체명 인식)이란?</h2>
+  <p style="position:absolute; top:208px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.5; color:#1e1a3c">문장에서 사람·기관·장소처럼 <b><u>이름이 붙은 대상(개체)</u></b>을 찾아,<br>그 <b>위치와 종류</b>를 표시하는 자연어처리 기술입니다.</p>
+  <div style="position:absolute; top:344px; left:128px; width:1664px; display:flex; flex-direction:column; gap:14px; padding:28px 40px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; letter-spacing:2px; color:#3434c8">예시 · 형광펜으로 개체만 칠하기</p>
+    <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:10px; align-items:start">
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:2px 10px; font-family:'Noto Serif KR', Georgia, serif; font-size:40px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">ㅇㅇㅇ</p>
+        <p style="padding:2px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">사람</p>
+      </div>
+      <p style="padding:2px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:40px; font-weight:500; color:#1e1a3c">은</p>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:2px 10px; font-family:'Noto Serif KR', Georgia, serif; font-size:40px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">2026년 11월</p>
+        <p style="padding:2px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">날짜</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:2px 10px; font-family:'Noto Serif KR', Georgia, serif; font-size:40px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">ㅇㅇㅇ대</p>
+        <p style="padding:2px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">기관</p>
+      </div>
+      <p style="padding:2px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:40px; font-weight:500; color:#1e1a3c">에서 자연어처리 proposal을 발표한다.</p>
+    </div>
+  </div>
+  <div style="position:absolute; top:588px; left:128px; width:1664px; display:flex; flex-direction:row; gap:28px">
+    <div style="display:flex; flex-direction:column; gap:12px; flex:1; padding:24px 28px; background:#ffffffb3; border:2px solid #b4b9f3; border-radius:20px">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.3; color:#1e1a3c">무엇을 찾나</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.45; color:#2b2747">사람, 기관, 장소, 날짜처럼<br><b>고유한 대상(개체)</b></p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px; flex:1; padding:24px 28px; background:#ffffffb3; border:2px solid #b4b9f3; border-radius:20px">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.3; color:#1e1a3c">어떻게 찾나</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.45; color:#2b2747">단어 하나만 보지 않고<br><b>앞뒤 문맥을 함께 보고</b> 판단</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px; flex:1; padding:24px 28px; background:#ffffffb3; border:2px solid #b4b9f3; border-radius:20px">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.3; color:#1e1a3c">어디에 쓰이나</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.45; color:#2b2747">검색·챗봇·문서 비식별화 등<br>→ <b>본 연구는 개인정보 탐지</b></p>
+    </div>
+  </div>
+  <div style="position:absolute; top:826px; left:228px; width:1464px; display:flex; flex-direction:column; align-items:center; padding:18px 40px; background:#ffffffbf; border:2px solid #3434c8; border-radius:36px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.4; text-align:center; color:#1e1a3c">→ 본 연구는 NER이 찾는 개체의 종류를 <u>‘개인정보’로 바꾸어</u> 학습합니다.</p>
+  </div>
+</section>
+
+<section id="flow" data-transition="fade" style="background:#dcdef9">
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 100% 100%, #f4c3b3 0%, #dcdef900 32%)">
+  </div>
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 0% 0%, #b4b9f3 0%, #dcdef900 30%)">
+  </div>
+  <h2 style="position:absolute; top:92px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:80px; font-weight:600; line-height:1.15; color:#1e1a3c">활용: 개인정보 보호 흐름</h2>
+  <p style="position:absolute; top:206px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.5; color:#1e1a3c">학습한 NER 모델은 생성형 AI에 문서를 보내기 <b>직전 단계</b>에서 개인정보를 지킵니다.<br>모든 처리는 <b>내 노트북 안</b>에서 이루어지고, 외부로는 <u>가명 처리된 문장만</u> 보내도록 합니다.</p>
+  <p style="position:absolute; top:334px; left:128px; width:816px; padding:8px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; text-align:center; color:#2b2bb0; background:#c9ccf7; border-radius:256px">내 노트북 (On-device)</p>
+  <p style="position:absolute; top:334px; left:976px; width:384px; padding:8px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; text-align:center; color:#a33a22; background:#fbe3dc; border-radius:256px">외부 생성형 AI</p>
+  <p style="position:absolute; top:334px; left:1392px; width:400px; padding:8px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; text-align:center; color:#2b2bb0; background:#c9ccf7; border-radius:256px">내 노트북</p>
+  <div style="position:absolute; top:426px; left:128px; width:1664px; height:3px; display:flex; flex-direction:column; background:#3434c8">
+  </div>
+  <x-shape kind="ellipse" style="position:absolute; top:414px; left:140px; width:28px; height:28px; background:#3434c8"></x-shape>
+  <x-shape kind="ellipse" style="position:absolute; top:414px; left:556px; width:28px; height:28px; background:#3434c8"></x-shape>
+  <x-shape kind="ellipse" style="position:absolute; top:414px; left:972px; width:28px; height:28px; background:#d9573f"></x-shape>
+  <x-shape kind="ellipse" style="position:absolute; top:414px; left:1388px; width:28px; height:28px; background:#3434c8"></x-shape>
+  <div style="position:absolute; top:464px; left:128px; width:1664px; display:flex; flex-direction:row">
+    <div style="width:416px; display:flex; flex-direction:column; gap:12px; padding:0 24px 0 12px">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a3c">① 탐지</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.45; color:#2b2747">NER 모델과 정규식이<br>개인정보를 찾고,<br>사용자가 최종 확인</p>
+    </div>
+    <div style="width:416px; display:flex; flex-direction:column; gap:12px; padding:0 24px 0 12px">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a3c">② 가명 처리</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.45; color:#2b2747">ㅇㅇㅇ → [이름_1]<br>대응표는 노트북에만<br>저장합니다</p>
+    </div>
+    <div style="width:416px; display:flex; flex-direction:column; gap:12px; padding:0 24px 0 12px">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a3c">③ AI 첨삭</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.45; color:#2b2747">가명 처리된 문장만<br>AI로 보내 맞춤법과<br>문맥을 검토합니다</p>
+    </div>
+    <div style="width:416px; display:flex; flex-direction:column; gap:12px; padding:0 24px 0 12px">
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a3c">④ 복원</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.45; color:#2b2747">[이름_1]을 다시<br>ㅇㅇㅇ으로 바꿔<br>돌려줍니다</p>
+    </div>
+  </div>
+  <div style="position:absolute; top:670px; left:128px; width:1664px; display:flex; flex-direction:row; gap:16px; align-items:center; justify-content:center; padding:20px 24px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+    <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #3434c8; border-radius:10px">ㅇㅇㅇ은 ㅇㅇㅇ대 …</p>
+    <x-shape kind="arrow-right" style="width:44px; height:24px; background:#3434c8"></x-shape>
+    <p style="padding:6px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:10px">[이름_1]은 [기관_1] …</p>
+    <x-shape kind="arrow-right" style="width:44px; height:24px; background:#3434c8"></x-shape>
+    <p style="padding:6px 20px; font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; color:#a33a22; background:#fbe3dc; border-radius:256px">AI 첨삭</p>
+    <x-shape kind="arrow-right" style="width:44px; height:24px; background:#3434c8"></x-shape>
+    <p style="padding:6px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:10px">[이름_1]은 …</p>
+    <x-shape kind="arrow-right" style="width:44px; height:24px; background:#3434c8"></x-shape>
+    <p style="padding:4px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; color:#1e1a3c; background:#ffffff; border:3px solid #3434c8; border-radius:10px">ㅇㅇㅇ은 …</p>
+  </div>
+  <div style="position:absolute; top:810px; left:228px; width:1464px; display:flex; flex-direction:column; align-items:center; padding:18px 40px; background:#ffffffbf; border:2px solid #3434c8; border-radius:36px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.4; text-align:center; color:#1e1a3c">→ 이 시스템은 <u>글을 생성하지 않습니다.</u><br>어떤 생성형 AI를 쓰든, 그 앞에서 <b>개인정보만 지킵니다.</b></p>
+  </div>
+</section>
+
+<section id="klue" data-transition="fade" style="background:#ededf0">
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 0% 100%, #f6c1aa 0%, #ededf000 34%)">
+  </div>
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 100% 0%, #b4b9f3 0%, #ededf000 30%)">
+  </div>
+  <h2 style="position:absolute; top:80px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:80px; font-weight:600; line-height:1.15; color:#1e1a3c">데이터셋 ① KLUE-NER</h2>
+  <p style="position:absolute; top:184px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:32px; font-weight:600; line-height:1.5; color:#1e1a3c"><b>KLUE</b>는 한국어 AI의 실력을 평가하려고 만든 <b>공개 데이터 모음</b>이고,<br><b>KLUE-NER</b>은 그중 <b>문장(Input)</b>마다 <u>사람이 직접 확인해 붙인 정답 라벨(Label)</u>이 달린 연습 문제집입니다.</p>
+  <div style="position:absolute; top:300px; left:128px; width:560px; display:flex; flex-direction:column; gap:14px; padding:22px 26px; background:#ffffffb3; border:2px solid #b4b9f3; border-radius:20px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; letter-spacing:1px; color:#3434c8">KLUE · 8가지 한국어 과제 (2021 공개)</p>
+    <div style="display:grid; gap:10px; grid-template-columns:1fr 1fr">
+      <p style="padding:6px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; text-align:center; color:#2b2747; background:#ffffff; border:2px solid #c9ccf7; border-radius:256px">주제 분류</p>
+      <p style="padding:6px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; text-align:center; color:#2b2747; background:#ffffff; border:2px solid #c9ccf7; border-radius:256px">문장 유사도</p>
+      <p style="padding:6px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; text-align:center; color:#2b2747; background:#ffffff; border:2px solid #c9ccf7; border-radius:256px">자연어 추론</p>
+      <p style="padding:6px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; text-align:center; color:#ffffff; background:#3434c8; border:2px solid #3434c8; border-radius:256px">개체명 인식(NER)</p>
+      <p style="padding:6px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; text-align:center; color:#2b2747; background:#ffffff; border:2px solid #c9ccf7; border-radius:256px">관계 추출</p>
+      <p style="padding:6px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; text-align:center; color:#2b2747; background:#ffffff; border:2px solid #c9ccf7; border-radius:256px">의존 구문 분석</p>
+      <p style="padding:6px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; text-align:center; color:#2b2747; background:#ffffff; border:2px solid #c9ccf7; border-radius:256px">기계 독해</p>
+      <p style="padding:6px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; text-align:center; color:#2b2747; background:#ffffff; border:2px solid #c9ccf7; border-radius:256px">대화 상태 추적</p>
+    </div>
+  </div>
+  <x-shape kind="arrow-right" style="position:absolute; top:440px; left:706px; width:56px; height:30px; background:#3434c8"></x-shape>
+  <div style="position:absolute; top:300px; left:780px; width:1012px; display:flex; flex-direction:column; gap:12px; padding:22px 28px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+    <div style="display:flex; flex-direction:row; gap:12px; align-items:center; justify-content:space-between">
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; letter-spacing:1px; color:#3434c8">KLUE-NER 데이터 예시</p>
+      <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">규모 · 학습 21,008문장 + 검증 5,000문장</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; padding:14px 20px; background:#eef0fd; border-radius:12px">
+      <div style="display:flex; flex-direction:row; gap:14px; align-items:center">
+        <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">Input · 문장</p>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; color:#1e1a3c">특히 영동고속도로 강릉 방향 …</p>
+      </div>
+      <div style="display:flex; flex-direction:row; gap:14px; align-items:center">
+        <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#a33a22; background:#fbe3dc; border-radius:256px">Label · 정답</p>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; color:#1e1a3c"><b>영동고속도로</b> = 장소 · <b>강릉</b> = 장소 · 나머지 = 개체 아님</p>
+      </div>
+    </div>
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; line-height:1.45; color:#2b2747">문장과 함께 <b>“어느 단어가 어떤 개체인지”</b> 정답이 표시되어 있고,<br>이 정답은 기존 모델이 초안을 달고 <b>사람이 확인·수정</b>해 만들었습니다.<br>→ 정답을 실제로 어떤 <b>기호(태그)</b>로 적는지는 <b>다음 장</b>에서 설명합니다.</p>
+  </div>
+  <div style="position:absolute; top:692px; left:128px; width:1012px; display:flex; flex-direction:column; gap:12px; padding:20px 28px; background:#ffffffb3; border:2px solid #b4b9f3; border-radius:20px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; letter-spacing:1px; color:#3434c8">라벨 6종 → 개인정보 관련 4종만 사용</p>
+    <div style="display:grid; gap:24px; row-gap:10px; grid-template-columns:1fr 1fr">
+      <div style="display:flex; flex-direction:row; gap:12px; align-items:center">
+        <p style="padding:2px 12px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#2b2747; background:#ffffff; border:2px solid #8e8e9a; border-radius:10px">PS 사람</p>
+        <x-shape kind="arrow-right" style="width:36px; height:20px; background:#3434c8"></x-shape>
+        <p style="padding:2px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">이름</p>
+      </div>
+      <div style="display:flex; flex-direction:row; gap:12px; align-items:center">
+        <p style="padding:2px 12px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#2b2747; background:#ffffff; border:2px solid #8e8e9a; border-radius:10px">OG 기관</p>
+        <x-shape kind="arrow-right" style="width:36px; height:20px; background:#3434c8"></x-shape>
+        <p style="padding:2px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">기관</p>
+      </div>
+      <div style="display:flex; flex-direction:row; gap:12px; align-items:center">
+        <p style="padding:2px 12px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#2b2747; background:#ffffff; border:2px solid #8e8e9a; border-radius:10px">LC 장소</p>
+        <x-shape kind="arrow-right" style="width:36px; height:20px; background:#3434c8"></x-shape>
+        <p style="padding:2px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">주소·장소</p>
+      </div>
+      <div style="display:flex; flex-direction:row; gap:12px; align-items:center">
+        <p style="padding:2px 12px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#2b2747; background:#ffffff; border:2px solid #8e8e9a; border-radius:10px">DT 날짜</p>
+        <x-shape kind="arrow-right" style="width:36px; height:20px; background:#3434c8"></x-shape>
+        <p style="padding:2px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">날짜</p>
+      </div>
+      <div style="display:flex; flex-direction:row; gap:12px; align-items:center">
+        <p style="padding:2px 12px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#2b2747; background:#ffffff; border:2px solid #8e8e9a; border-radius:10px">TI 시간 · QT 수량</p>
+        <x-shape kind="arrow-right" style="width:36px; height:20px; background:#8e8e9a"></x-shape>
+        <p style="padding:2px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#4a4245; background:#e4e4ea; border-radius:256px">O (사용 안 함)</p>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute; top:692px; left:1168px; width:624px; display:flex; flex-direction:column; gap:12px; padding:20px 28px; background:#ffffffb3; border:2px solid #b4b9f3; border-radius:20px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; letter-spacing:1px; color:#3434c8">사용 방식</p>
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.5; color:#2b2747"><b>이 정답을 보고 모델을 학습</b>시켜<br>문맥 속 개체를 찾는 기본기를<br>먼저 익힙니다. (학습 방법은 Part 4)<br>시간·수량은 O로 바꿔 학습합니다.</p>
+  </div>
+</section>
+
+<section id="labels" data-transition="fade" style="background:#dcdef9">
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 100% 100%, #f4c3b3 0%, #dcdef900 32%)">
+  </div>
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 0% 0%, #b4b9f3 0%, #dcdef900 30%)">
+  </div>
+  <h2 style="position:absolute; top:80px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:80px; font-weight:600; line-height:1.15; color:#1e1a3c">라벨 설계와 BIO 태깅</h2>
+  <p style="position:absolute; top:184px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:32px; font-weight:600; line-height:1.5; color:#1e1a3c">‘영동고속도로’처럼 개체는 <b>여러 글자</b>로 이루어져 있습니다.<br>그래서 글자마다 <u>몇 번째 글자인지(위치)</u>와 <u>무슨 정보인지(종류)</u>를 함께 적어 정답 라벨을 만듭니다.</p>
+  <div style="position:absolute; top:300px; left:128px; width:780px; display:flex; flex-direction:column; gap:16px; padding:22px 28px; background:#ffffffbf; border:2px solid #b4b9f3; border-radius:20px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; letter-spacing:1px; color:#3434c8">위치 표시 BIO · 형광펜 칠하기처럼</p>
+    <div style="display:flex; flex-direction:row; gap:20px; align-items:center">
+      <div style="width:68px; height:68px; display:flex; flex-direction:row; align-items:center; justify-content:center; background:#3434c8; border-radius:256px">
+        <p style="font-family:Montserrat, Arial, sans-serif; font-size:36px; font-weight:700; color:#ffffff">B</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:2px; flex:1">
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c">Begin · 개체의 <b>첫 글자</b></p>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:500; color:#3d3a66">형광펜을 대고 칠하기 시작</p>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:row; gap:20px; align-items:center">
+      <div style="width:68px; height:68px; display:flex; flex-direction:row; align-items:center; justify-content:center; background:#7c80e8; border-radius:256px">
+        <p style="font-family:Montserrat, Arial, sans-serif; font-size:36px; font-weight:700; color:#ffffff">I</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:2px; flex:1">
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c">Inside · 첫 글자 뒤로 <b>이어지는 글자</b></p>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:500; color:#3d3a66">펜을 떼지 않고 계속 칠하는 중</p>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:row; gap:20px; align-items:center">
+      <div style="width:68px; height:68px; display:flex; flex-direction:row; align-items:center; justify-content:center; background:#ffffff; border:3px solid #8e8e9a; border-radius:256px">
+        <p style="font-family:Montserrat, Arial, sans-serif; font-size:36px; font-weight:700; color:#4a4245">O</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:2px; flex:1">
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c">Outside · 개체가 <b>아닌</b> 글자</p>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:500; color:#3d3a66">펜을 뗀 상태, 칠하지 않음</p>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute; top:300px; left:936px; width:856px; display:flex; flex-direction:column; gap:14px; padding:18px 24px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; letter-spacing:1px; color:#3434c8">예시 · 앞 장의 문장을 BIO로 표시하면</p>
+    <div style="display:flex; flex-direction:row; align-items:start; justify-content:space-between">
+      <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:0 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#ffffff; border:2px solid #8e8e9a; border-radius:8px">특</p>
+        <p style="padding:2px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:700; color:#4a4245">O</p>
+      </div>
+      <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:0 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#ffffff; border:2px solid #8e8e9a; border-radius:8px">히</p>
+        <p style="padding:2px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:700; color:#4a4245">O</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px">
+        <div style="display:flex; flex-direction:row; gap:4px">
+          <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+            <p style="padding:2px 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">영</p>
+            <p style="padding:2px 12px; font-family:Montserrat, Arial, sans-serif; font-size:24px; font-weight:700; color:#ffffff; background:#3434c8; border-radius:256px">B</p>
+          </div>
+          <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+            <p style="padding:2px 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">동</p>
+            <p style="padding:2px 12px; font-family:Montserrat, Arial, sans-serif; font-size:24px; font-weight:700; color:#ffffff; background:#7c80e8; border-radius:256px">I</p>
+          </div>
+          <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+            <p style="padding:2px 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">고</p>
+            <p style="padding:2px 12px; font-family:Montserrat, Arial, sans-serif; font-size:24px; font-weight:700; color:#ffffff; background:#7c80e8; border-radius:256px">I</p>
+          </div>
+          <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+            <p style="padding:2px 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">속</p>
+            <p style="padding:2px 12px; font-family:Montserrat, Arial, sans-serif; font-size:24px; font-weight:700; color:#ffffff; background:#7c80e8; border-radius:256px">I</p>
+          </div>
+          <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+            <p style="padding:2px 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">도</p>
+            <p style="padding:2px 12px; font-family:Montserrat, Arial, sans-serif; font-size:24px; font-weight:700; color:#ffffff; background:#7c80e8; border-radius:256px">I</p>
+          </div>
+          <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+            <p style="padding:2px 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">로</p>
+            <p style="padding:2px 12px; font-family:Montserrat, Arial, sans-serif; font-size:24px; font-weight:700; color:#ffffff; background:#7c80e8; border-radius:256px">I</p>
+          </div>
+        </div>
+        <p style="padding:4px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; text-align:center; color:#2b2bb0; border-top:3px solid #3434c8">장소</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px">
+        <div style="display:flex; flex-direction:row; gap:4px">
+          <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+            <p style="padding:2px 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">강</p>
+            <p style="padding:2px 12px; font-family:Montserrat, Arial, sans-serif; font-size:24px; font-weight:700; color:#ffffff; background:#3434c8; border-radius:256px">B</p>
+          </div>
+          <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+            <p style="padding:2px 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#c9ccf7; border-radius:8px">릉</p>
+            <p style="padding:2px 12px; font-family:Montserrat, Arial, sans-serif; font-size:24px; font-weight:700; color:#ffffff; background:#7c80e8; border-radius:256px">I</p>
+          </div>
+        </div>
+        <p style="padding:4px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; text-align:center; color:#2b2bb0; border-top:3px solid #3434c8">장소</p>
+      </div>
+      <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:0 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#ffffff; border:2px solid #8e8e9a; border-radius:8px">방</p>
+        <p style="padding:2px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:700; color:#4a4245">O</p>
+      </div>
+      <div style="width:56px; display:flex; flex-direction:column; gap:8px; align-items:center">
+        <p style="padding:0 8px; font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; color:#1e1a3c; background:#ffffff; border:2px solid #8e8e9a; border-radius:8px">향</p>
+        <p style="padding:2px 0; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:700; color:#4a4245">O</p>
+      </div>
+    </div>
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:27px; font-weight:600; line-height:1.5; color:#2b2747"><b>영</b> = <b>B-장소</b> = 위치(B) + 종류(장소) → ‘장소의 첫 글자’<br><b>동·고·속·도·로</b> = <b>I-장소</b> → ‘장소가 이어지는 글자’<br>→ 어디서 시작해 어디서 끝나는지 <u>정확한 범위</u>를 알 수 있습니다.</p>
+  </div>
+  <div style="position:absolute; top:704px; left:128px; width:1664px; display:flex; flex-direction:column; gap:14px; padding:20px 28px; background:#ffffffbf; border:2px solid #b4b9f3; border-radius:20px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; color:#3434c8">종류 설계 기준 · “이 정보로 누군지 알 수 있는가?” → 7종 라벨</p>
+    <div style="display:flex; flex-direction:row; gap:28px">
+      <div style="display:flex; flex-direction:column; gap:10px; flex:1">
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c">직접 식별자</p>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; line-height:1.4; color:#3d3a66">그 정보 <b>하나만으로</b> 누군지 특정 → 반드시 가림</p>
+        <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:10px">
+          <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">이름</p>
+          <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#a33a22; background:#fbe3dc; border-radius:256px">전화번호</p>
+          <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#a33a22; background:#fbe3dc; border-radius:256px">이메일</p>
+          <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#a33a22; background:#fbe3dc; border-radius:256px">학번</p>
+        </div>
+      </div>
+      <div style="width:2px; display:flex; flex-direction:column; background:#3434c84d">
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; flex:1">
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c">간접 식별자</p>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; line-height:1.4; color:#3d3a66">혼자선 약해도 <b>모이면</b> 특정 → 함께 가림</p>
+        <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:10px">
+          <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">기관(학교·회사)</p>
+          <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">주소·장소</p>
+          <p style="padding:4px 18px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">날짜</p>
+        </div>
+      </div>
+      <div style="width:2px; display:flex; flex-direction:column; background:#3434c84d">
+      </div>
+      <div style="width:400px; display:flex; flex-direction:column; gap:12px; justify-content:center">
+        <div style="display:flex; flex-direction:row; gap:10px; align-items:center">
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">파랑</p>
+          <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#2b2747">KLUE-NER에서 가져옴</p>
+        </div>
+        <div style="display:flex; flex-direction:row; gap:10px; align-items:center">
+          <p style="padding:2px 14px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#a33a22; background:#fbe3dc; border-radius:256px">주황</p>
+          <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; color:#2b2747">새로 추가하는 라벨</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="domain" data-transition="fade" style="background:#EDEDF0;color:#1E1A3C;font-family:'Noto Serif KR', Georgia, serif;padding:112px 128px;display:flex;flex-direction:column">
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 100% 0%, #B4B9F3 0%, rgba(237,237,240,0) 30%)"></div>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 0% 100%, #F6C1AA 0%, rgba(237,237,240,0) 32%)"></div>
+<h2 style="position:absolute;left:128px;top:80px;width:1664px;font-family:'Noto Serif KR', Georgia, serif;font-size:80px;font-weight:600;line-height:1.15;color:#1E1A3C">데이터셋 ② 학생 문서 데이터</h2>
+<p style="position:absolute;left:128px;top:184px;width:1664px;font-size:32px;font-weight:600;line-height:1.5;color:#1E1A3C">KLUE-NER은 뉴스·영화 리뷰 문장이라 <b>자소서·보고서 말투와 다르고</b>, <b>전화번호·이메일·학번</b>도 없습니다.<br>그래서 학생 문서 문장을 <u>직접 만들어</u> 2단계 학습에 사용합니다.</p>
+<div style="position:absolute;left:128px;top:298px;width:1664px;display:flex;flex-direction:column;gap:8px;background:#FAFAFE;border:2px solid #B4B9F3;border-radius:20px;padding:20px 32px;box-shadow:0px 8px 24px rgba(52,52,200,0.10)">
+<p style="font-size:26px;font-weight:600;letter-spacing:1px;color:#3434C8">만드는 법 · 정답을 먼저 정하고 문장을 만든다</p>
+<div style="display:flex;flex-direction:row;align-items:center;gap:18px"><p style="width:230px;font-size:24px;font-weight:600;text-align:center;color:#FFFFFF;background:#3434C8;border-radius:999px;padding:4px 0px">① 문장 틀</p><p style="font-size:30px;font-weight:600;color:#1E1A3C">“<span style="color:#3434C8">{이름}</span>는 <span style="color:#3434C8">{날짜}</span> <span style="color:#A33A22">서울대공원</span>에서 봉사활동을 했다.”</p></div>
+<div style="display:flex;flex-direction:row;padding:0px 0px 0px 101px"><x-shape kind="arrow-down" style="width:28px;height:30px;background:#7C80E8"></x-shape></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:18px"><p style="width:230px;font-size:24px;font-weight:600;text-align:center;color:#FFFFFF;background:#3434C8;border-radius:999px;padding:4px 0px">② 가짜 값 넣기</p><div style="display:flex;flex-direction:row;gap:12px"><p style="font-size:26px;font-weight:600;color:#2B2747;background:#FFFFFF;border:2px solid #C9CCF7;border-radius:999px;padding:2px 16px">이름 = ㅇㅇ이 (성 없이)</p><p style="font-size:26px;font-weight:600;color:#2B2747;background:#FFFFFF;border:2px solid #C9CCF7;border-radius:999px;padding:2px 16px">날짜 = 2026년 11월</p></div></div>
+<div style="display:flex;flex-direction:row;padding:0px 0px 0px 101px"><x-shape kind="arrow-down" style="width:28px;height:30px;background:#7C80E8"></x-shape></div>
+<div style="display:flex;flex-direction:row;align-items:flex-start;gap:18px"><p style="width:230px;font-size:24px;font-weight:600;text-align:center;color:#FFFFFF;background:#A33A22;border-radius:999px;padding:4px 0px">③ 문장 + 정답 완성</p><div style="flex:1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:10px"><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><p style="font-size:28px;font-weight:600;color:#1E1A3C;background:#C9CCF7;border-radius:8px;padding:2px 10px">ㅇㅇ이</p><p style="font-size:24px;font-weight:600;color:#FFFFFF;background:#3434C8;border-radius:999px;padding:2px 14px">이름</p></div><p style="font-size:28px;font-weight:500;color:#1E1A3C;padding:2px 0px">는</p><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><p style="font-size:28px;font-weight:600;color:#1E1A3C;background:#C9CCF7;border-radius:8px;padding:2px 10px">2026년 11월</p><p style="font-size:24px;font-weight:600;color:#FFFFFF;background:#3434C8;border-radius:999px;padding:2px 14px">날짜</p></div><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><p style="font-size:28px;font-weight:600;color:#1E1A3C;background:#FFFFFF;border:3px dashed #A33A22;border-radius:8px;padding:0px 10px">서울대공원</p><p style="font-size:24px;font-weight:600;color:#A33A22;background:#FBE3DC;border-radius:999px;padding:2px 14px">장소 · 기관 아님</p></div><p style="font-size:28px;font-weight:500;color:#1E1A3C;padding:2px 0px">에서</p><p style="font-size:28px;font-weight:500;color:#1E1A3C;padding:2px 0px">봉사활동을</p><p style="font-size:28px;font-weight:500;color:#1E1A3C;padding:2px 0px">했다.</p></div></div>
+</div>
+<p style="position:absolute;left:128px;top:652px;width:1664px;font-size:27px;font-weight:600;line-height:1.45;color:#1E1A3C">→ 빈칸에 무엇을 넣었는지 알기 때문에, <u>사람이 일일이 정답을 달 필요가 없습니다.</u> 모든 값은 <b>가짜</b>입니다.<br>→ 정규식으로 잡히지 않도록 <b>성 없는 이름, 헷갈리는 단어</b>를 일부러 섞어 <u>문맥을 배우게</u> 만듭니다.<br>→ 형식이 정해진 정보도 모델이 함께 배웁니다. (‘2023ㅇㅇㅇㅇ’ = <b>학번? 그냥 숫자?</b> → 문맥 필요)</p>
+<div style="position:absolute;left:128px;top:792px;width:1664px;display:flex;flex-direction:row;gap:28px">
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,0.75);border:2px solid #B4B9F3;border-radius:20px;padding:20px 24px"><h3 style="font-size:30px;font-weight:600;line-height:1.3;color:#1E1A3C">자소서</h3><p style="font-size:26px;font-weight:600;line-height:1.45;color:#2B2747">“저는 <span style="color:#3434C8">{학교}</span>에 재학 중인<br><span style="color:#3434C8">{이름}</span>입니다.”</p></div><div style="flex:1;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,0.75);border:2px solid #B4B9F3;border-radius:20px;padding:20px 24px"><h3 style="font-size:30px;font-weight:600;line-height:1.3;color:#1E1A3C">동아리 보고서</h3><p style="font-size:26px;font-weight:600;line-height:1.45;color:#2B2747">“<span style="color:#3434C8">{날짜}</span> 행사에 <span style="color:#3434C8">{이름}</span> 외<br>15명이 참여했습니다.”</p></div><div style="flex:1;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,0.75);border:2px solid #B4B9F3;border-radius:20px;padding:20px 24px"><h3 style="font-size:30px;font-weight:600;line-height:1.3;color:#1E1A3C">팀플 회의록</h3><p style="font-size:26px;font-weight:600;line-height:1.45;color:#2B2747">“<span style="color:#3434C8">{이름}</span>이 <span style="color:#3434C8">{날짜}</span>까지<br>자료 조사를 맡기로 했다.”</p></div>
+</div>
+</section>
+
+<section id="split" data-transition="fade" style="background:#DCDEF9;color:#1E1A3C;font-family:'Noto Serif KR', Georgia, serif;padding:112px 128px;display:flex;flex-direction:column">
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 100% 100%, #F4C3B3 0%, rgba(220,222,249,0) 32%)"></div>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 0% 0%, #B4B9F3 0%, rgba(220,222,249,0) 30%)"></div>
+<h2 style="position:absolute;left:128px;top:80px;width:1664px;font-family:'Noto Serif KR', Georgia, serif;font-size:80px;font-weight:600;line-height:1.15;color:#1E1A3C">학습용과 평가용 나누기</h2>
+<p style="position:absolute;left:128px;top:184px;width:1664px;font-size:32px;font-weight:600;line-height:1.5;color:#1E1A3C">같은 문장 틀로 만든 문제로 시험을 보면, 모델이 <u>문제 유형만 외워도</u> 점수가 높게 나옵니다.<br>그래서 학습용과 평가용을 <b>서로 다른 방식</b>으로 준비합니다.</p>
+<div style="position:absolute;left:128px;top:306px;width:1664px;display:flex;flex-direction:row;gap:28px">
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#FAFAFE;border:2px solid #B4B9F3;border-radius:20px;padding:24px 28px;box-shadow:0px 8px 24px rgba(52,52,200,0.10)"><div style="display:flex;flex-direction:row"><p style="font-size:24px;font-weight:600;color:#FFFFFF;background:#3434C8;border-radius:999px;padding:4px 16px">문장 틀 그룹 A</p></div><h3 style="font-size:38px;font-weight:600;line-height:1.3;color:#1E1A3C">학습용</h3><p style="font-size:28px;font-weight:600;line-height:1.45;color:#2B2747">그룹 A의 문장 틀로 만든<br>학생 문서 문장으로<br>모델을 연습시킵니다</p><div style="display:flex;flex-direction:row"><p style="font-size:26px;font-weight:600;color:#1E1A3C;background:#C9CCF7;border-radius:999px;padding:4px 18px">약 5,000문장 (예정)</p></div></div><div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#FAFAFE;border:2px solid #B4B9F3;border-radius:20px;padding:24px 28px;box-shadow:0px 8px 24px rgba(52,52,200,0.10)"><div style="display:flex;flex-direction:row"><p style="font-size:24px;font-weight:600;color:#FFFFFF;background:#7C80E8;border-radius:999px;padding:4px 16px">문장 틀 그룹 B</p></div><h3 style="font-size:38px;font-weight:600;line-height:1.3;color:#1E1A3C">평가용 ① 새 유형</h3><p style="font-size:28px;font-weight:600;line-height:1.45;color:#2B2747">학습에 안 쓴 문장 틀로<br>처음 보는 형태에도<br>통하는지 확인합니다</p><div style="display:flex;flex-direction:row"><p style="font-size:26px;font-weight:600;color:#1E1A3C;background:#C9CCF7;border-radius:999px;padding:4px 18px">약 1,000문장 (예정)</p></div></div><div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#FAFAFE;border:2px solid #B4B9F3;border-radius:20px;padding:24px 28px;box-shadow:0px 8px 24px rgba(52,52,200,0.10)"><div style="display:flex;flex-direction:row"><p style="font-size:24px;font-weight:600;color:#FFFFFF;background:#A33A22;border-radius:999px;padding:4px 16px">직접 작성</p></div><h3 style="font-size:38px;font-weight:600;line-height:1.3;color:#1E1A3C">평가용 ② 실제 말투</h3><p style="font-size:28px;font-weight:600;line-height:1.45;color:#2B2747">직접 쓴 자소서·보고서로<br>실제 학생 문서에서도<br>통하는지 확인합니다</p><div style="display:flex;flex-direction:row"><p style="font-size:26px;font-weight:600;color:#1E1A3C;background:#C9CCF7;border-radius:999px;padding:4px 18px">약 150문장 (예정)</p></div></div>
+</div>
+<div style="position:absolute;left:228px;top:716px;width:1464px;background:rgba(255,255,255,0.75);border:2px solid #3434C8;border-radius:36px;padding:18px 40px;display:flex;flex-direction:column;align-items:center">
+<p style="font-size:32px;font-weight:600;line-height:1.45;text-align:center;color:#1E1A3C">비유 · 연습 문제집으로 공부하고, <u>처음 보는 유형의 시험지</u>로 실력을 확인하는 것과 같습니다.</p>
+</div>
+<p style="position:absolute;left:128px;top:832px;width:1664px;font-size:24px;font-weight:500;text-align:center;color:#3D3A66">※ 문장 수는 예정 수치이며, 실험하면서 조정합니다.</p>
+</section>
+
+<section id="model" data-transition="fade" style="background:#EDEDF0;color:#1E1A3C;font-family:'Noto Serif KR', Georgia, serif;padding:112px 128px;display:flex;flex-direction:column">
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 0% 100%, #F6C1AA 0%, rgba(237,237,240,0) 32%)"></div>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 100% 0%, #B4B9F3 0%, rgba(237,237,240,0) 30%)"></div><h2 style="position:absolute;left:128px;top:80px;width:1664px;font-family:'Noto Serif KR', Georgia, serif;font-size:80px;font-weight:600;line-height:1.15;color:#1E1A3C">모델: 사전학습 모델 + Fine-tuning</h2><p style="position:absolute;left:128px;top:184px;width:1664px;font-size:32px;font-weight:600;line-height:1.5;color:#1E1A3C">처음부터 모델을 만들지 않고, <b>이미 한국어를 잘 아는 모델</b>을 가져와<br>우리 과제(개인정보 찾기)에 맞게 <u>추가로 학습</u>시킵니다.</p><div style="position:absolute;left:128px;top:300px;width:1664px;display:flex;flex-direction:row;align-items:center;gap:24px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#FAFAFE;border:2px solid #B4B9F3;border-radius:20px;box-shadow:0px 8px 24px rgba(52,52,200,0.10);padding:24px 28px"><div style="display:flex;flex-direction:row"><p style="font-size:24px;font-weight:600;color:#FFFFFF;background:#3434C8;border-radius:999px;padding:4px 16px">사전학습 모델</p></div><h3 style="font-size:38px;font-weight:600;line-height:1.3;color:#1E1A3C">한국어를 잘 읽는 학생</h3><p style="font-size:28px;font-weight:600;line-height:1.45;color:#2B2747">엄청난 양의 한국어 글을 미리 읽어<br>문장은 이해하지만, <b>개인정보 찾기는<br>배운 적 없음</b></p></div>
+<x-shape kind="arrow-right" style="width:56px;height:32px;background:#3434C8"></x-shape>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#FAFAFE;border:2px solid #B4B9F3;border-radius:20px;box-shadow:0px 8px 24px rgba(52,52,200,0.10);padding:24px 28px"><div style="display:flex;flex-direction:row"><p style="font-size:24px;font-weight:600;color:#FFFFFF;background:#A33A22;border-radius:999px;padding:4px 16px">Fine-tuning</p></div><h3 style="font-size:38px;font-weight:600;line-height:1.3;color:#1E1A3C">정답 달린 문제집으로 연습</h3><p style="font-size:28px;font-weight:600;line-height:1.45;color:#2B2747">KLUE-NER·학생 문서 데이터로<br>추가 학습해 <b>개인정보를 찾는 법</b>을<br>익힘</p></div>
+</div>
+<div style="position:absolute;left:128px;top:600px;width:1664px;display:flex;flex-direction:column;gap:12px;background:rgba(255,255,255,0.7);border:2px solid #B4B9F3;border-radius:20px;padding:18px 28px">
+<p style="font-size:26px;font-weight:600;letter-spacing:1px;color:#3434C8">학습은 이렇게 반복됩니다</p>
+<div style="display:flex;flex-direction:row;align-items:center;gap:16px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;border:2px solid #C9CCF7;border-radius:16px;padding:14px 20px"><p style="font-size:28px;font-weight:600;color:#3434C8">① 예측</p><p style="font-size:26px;font-weight:600;color:#2B2747">‘안’은 개체가 아닐까?</p></div><x-shape kind="arrow-right" style="width:44px;height:26px;background:#7C80E8"></x-shape><div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;border:2px solid #C9CCF7;border-radius:16px;padding:14px 20px"><p style="font-size:28px;font-weight:600;color:#3434C8">② 정답과 비교</p><p style="font-size:26px;font-weight:600;color:#2B2747">정답은 B-이름 → 틀림</p></div><x-shape kind="arrow-right" style="width:44px;height:26px;background:#7C80E8"></x-shape><div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;border:2px solid #C9CCF7;border-radius:16px;padding:14px 20px"><p style="font-size:28px;font-weight:600;color:#3434C8">③ 수정</p><p style="font-size:26px;font-weight:600;color:#2B2747">틀린 만큼 모델을 조금 고침</p></div><x-shape kind="arrow-right" style="width:44px;height:26px;background:#7C80E8"></x-shape><p style="font-size:28px;font-weight:600;color:#A33A22;background:#FBE3DC;border-radius:999px;padding:6px 18px">↻ 수만 번 반복</p>
+</div>
+</div>
+<div style="position:absolute;left:228px;top:820px;width:1464px;background:rgba(255,255,255,0.75);border:2px solid #3434C8;border-radius:36px;padding:18px 40px;display:flex;flex-direction:column;align-items:center"><p style="font-size:32px;font-weight:600;line-height:1.45;text-align:center;color:#1E1A3C">→ 정답을 외우는 게 아니라 <u>문맥 패턴</u>을 배워, 처음 보는 이름도 찾을 수 있게 됩니다.</p></div>
+</section>
+<section id="training" data-transition="fade" style="background:#dcdef9">
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 100% 100%, #f4c3b3 0%, #dcdef900 32%)">
+  </div>
+  <div style="position:absolute; top:50%; left:50%; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 0% 0%, #b4b9f3 0%, #dcdef900 30%); transform:translate(-50%, -50%)">
+  </div>
+  <h2 style="position:absolute; top:80px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:80px; font-weight:600; line-height:1.15; color:#1e1a3c">학습 과정과 비교할 방법</h2>
+  <p style="position:absolute; top:184px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:32px; font-weight:600; line-height:1.5; color:#1e1a3c">두 단계로 학습하고, <b>어떤 방법이 개인정보를 가장 잘 찾는지</b> 비교합니다.</p>
+  <div style="position:absolute; top:270px; left:128px; width:1664px; display:flex; flex-direction:row; gap:12px; align-items:center">
+    <div style="display:flex; flex-direction:column; gap:8px; flex:1; padding:18px 20px; background:#fafafe; border:2px solid #b4b9f3; border-radius:16px">
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c">사전학습 모델</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; line-height:1.4; color:#2b2747">한국어를<br>잘 읽는 상태</p>
+    </div>
+    <x-shape kind="arrow-right" style="width:40px; height:26px; background:#3434c8"></x-shape>
+    <div style="display:flex; flex-direction:column; gap:8px; flex:1; padding:18px 20px; background:#fafafe; border:2px solid #b4b9f3; border-radius:16px">
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c">1단계 · KLUE-NER</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; line-height:1.4; color:#2b2747">이름·기관·장소·날짜를<br>문맥으로 찾는 기본기</p>
+    </div>
+    <x-shape kind="arrow-right" style="width:40px; height:26px; background:#3434c8"></x-shape>
+    <div style="display:flex; flex-direction:column; gap:8px; flex:1; padding:18px 20px; background:#fafafe; border:2px solid #b4b9f3; border-radius:16px">
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#1e1a3c">2단계 · 학생 문서</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; line-height:1.4; color:#2b2747">새 라벨 추가<br>+ 학생 문서 말투 적응</p>
+    </div>
+    <x-shape kind="arrow-right" style="width:40px; height:26px; background:#3434c8"></x-shape>
+    <div style="display:flex; flex-direction:column; gap:8px; flex:1; padding:18px 20px; background:#3434c8; border:2px solid #b4b9f3; border-radius:16px">
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:30px; font-weight:600; color:#ffffff">완성 모델</p>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; line-height:1.4; color:#e4e5ff">정규식과 함께<br>개인정보 탐지</p>
+    </div>
+  </div>
+  <p style="position:absolute; top:468px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:26px; font-weight:600; letter-spacing:1px; color:#3434c8">비교할 방법 3가지</p>
+  <div style="position:absolute; top:512px; left:128px; width:1664px; display:flex; flex-direction:row; gap:28px">
+    <div style="display:flex; flex-direction:column; gap:12px; flex:1; padding:24px 28px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+      <div style="display:flex; flex-direction:row">
+        <p style="padding:4px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#ffffff; background:#8e8e9a; border-radius:256px">비교 기준</p>
+      </div>
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a3c">정규식</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.45; color:#2b2747">형식 규칙으로만 찾기<br>→ NLP가 꼭 필요한지<br>확인하는 기준선</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px; flex:1; padding:24px 28px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+      <div style="display:flex; flex-direction:row">
+        <p style="padding:4px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">사전학습 모델 ①</p>
+      </div>
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a3c">KLUE-RoBERTa</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.45; color:#2b2747">KLUE 연구진이 공개한<br>한국어 사전학습 모델</p>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px; flex:1; padding:24px 28px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+      <div style="display:flex; flex-direction:row">
+        <p style="padding:4px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#ffffff; background:#7c80e8; border-radius:256px">사전학습 모델 ②</p>
+      </div>
+      <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:38px; font-weight:600; line-height:1.3; color:#1e1a3c">KoELECTRA</h3>
+      <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.45; color:#2b2747">또 다른 한국어 사전학습<br>모델로, 어떤 모델이<br>더 잘 맞는지 비교</p>
+    </div>
+  </div>
+  <p style="position:absolute; top:820px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:28px; font-weight:600; line-height:1.5; color:#1e1a3c">→ 1단계만 학습한 모델과 2단계까지 학습한 모델도 비교해, <u>학생 문서 데이터의 효과</u>를 확인합니다.<br>→ 두 모델 모두 약 1억 개 매개변수 크기라, <b>학교 GPU 실습실</b>에서 학습할 수 있습니다.</p>
+</section>
+
+<section id="eval" data-transition="fade" style="background:#EDEDF0;color:#1E1A3C;font-family:'Noto Serif KR', Georgia, serif;padding:112px 128px;display:flex;flex-direction:column">
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 0% 100%, #F6C1AA 0%, rgba(237,237,240,0) 32%)"></div>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 100% 0%, #B4B9F3 0%, rgba(237,237,240,0) 30%)"></div><h2 style="position:absolute;left:128px;top:80px;width:1664px;font-family:'Noto Serif KR', Georgia, serif;font-size:80px;font-weight:600;line-height:1.15;color:#1E1A3C">평가 계획</h2><p style="position:absolute;left:128px;top:184px;width:1664px;font-size:32px;font-weight:600;line-height:1.5;color:#1E1A3C">모델이 개인정보를 <b>얼마나 놓치지 않고</b>, <b>얼마나 정확하게</b> 찾는지 숫자로 확인합니다.</p><div style="position:absolute;left:128px;top:276px;width:1664px;display:flex;flex-direction:row;gap:28px">
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#FAFAFE;border:2px solid #B4B9F3;border-radius:20px;box-shadow:0px 8px 24px rgba(52,52,200,0.10);padding:24px 28px"><div style="display:flex;flex-direction:row"><p style="font-size:24px;font-weight:600;color:#FFFFFF;background:#3434C8;border-radius:999px;padding:4px 16px">재현율 (Recall)</p></div><h3 style="font-size:38px;font-weight:600;line-height:1.3;color:#1E1A3C">놓치지 않았나</h3><p style="font-size:28px;font-weight:600;line-height:1.45;color:#2B2747">실제 개인정보 중<br>몇 %를 찾았는가</p><div style="display:flex;flex-direction:row"><p style="font-size:26px;font-weight:600;color:#1E1A3C;background:#C9CCF7;border-radius:999px;padding:4px 16px">10개 중 9개 찾음 → 90%</p></div><p style="font-size:27px;font-weight:600;color:#A33A22">놓치면 곧 유출 → 가장 중요</p></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#FAFAFE;border:2px solid #B4B9F3;border-radius:20px;box-shadow:0px 8px 24px rgba(52,52,200,0.10);padding:24px 28px"><div style="display:flex;flex-direction:row"><p style="font-size:24px;font-weight:600;color:#FFFFFF;background:#3434C8;border-radius:999px;padding:4px 16px">정밀도 (Precision)</p></div><h3 style="font-size:38px;font-weight:600;line-height:1.3;color:#1E1A3C">정확했나</h3><p style="font-size:28px;font-weight:600;line-height:1.45;color:#2B2747">찾았다고 한 것 중<br>몇 %가 진짜인가</p><div style="display:flex;flex-direction:row"><p style="font-size:26px;font-weight:600;color:#1E1A3C;background:#C9CCF7;border-radius:999px;padding:4px 16px">10개 표시, 8개 진짜 → 80%</p></div><p style="font-size:27px;font-weight:600;color:#A33A22">많이 틀리면 첨삭 품질 저하</p></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#FAFAFE;border:2px solid #B4B9F3;border-radius:20px;box-shadow:0px 8px 24px rgba(52,52,200,0.10);padding:24px 28px"><div style="display:flex;flex-direction:row"><p style="font-size:24px;font-weight:600;color:#FFFFFF;background:#3434C8;border-radius:999px;padding:4px 16px">F1 점수</p></div><h3 style="font-size:38px;font-weight:600;line-height:1.3;color:#1E1A3C">종합 점수</h3><p style="font-size:28px;font-weight:600;line-height:1.45;color:#2B2747">재현율과 정밀도를<br>함께 본 점수</p><div style="display:flex;flex-direction:row"><p style="font-size:26px;font-weight:600;color:#1E1A3C;background:#C9CCF7;border-radius:999px;padding:4px 16px">둘 중 하나만 높으면 낮음</p></div><p style="font-size:27px;font-weight:600;color:#A33A22">모델끼리 비교할 때 사용</p></div>
+</div>
+<div style="position:absolute;left:128px;top:654px;width:1664px;display:flex;flex-direction:row;gap:28px">
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,0.75);border:2px solid #B4B9F3;border-radius:20px;padding:20px 28px"><p style="font-size:30px;font-weight:600;color:#1E1A3C">채점 방식 · 개체 단위</p><p style="font-size:26px;font-weight:600;line-height:1.45;color:#2B2747">‘ㅇㅇㅇ’에서 ‘ㅇㅇ’만 찾으면 틀린 것으로 셉니다.<br>나머지 글자가 그대로 새기 때문입니다.</p></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,0.75);border:2px solid #B4B9F3;border-radius:20px;padding:20px 28px"><p style="font-size:30px;font-weight:600;color:#1E1A3C">어려운 문장 테스트</p><p style="font-size:26px;font-weight:600;line-height:1.45;color:#2B2747">‘정말’, ‘ㅇㅇ이’, ‘서울대공원’ 같은 헷갈리는 문장을<br>따로 모아 정규식과 모델을 비교합니다.</p></div>
+</div>
+<div style="position:absolute;left:228px;top:846px;width:1464px;background:rgba(255,255,255,0.75);border:2px solid #3434C8;border-radius:36px;padding:18px 40px;display:flex;flex-direction:column;align-items:center"><p style="font-size:30px;font-weight:600;line-height:1.45;text-align:center;color:#1E1A3C">→ 평가는 <b>평가용 ① 새 유형</b>과 <b>평가용 ② 실제 말투</b> 문장에서 각각 측정합니다.</p></div>
+</section>
+<section id="diff" data-transition="fade" style="background:#DCDEF9;color:#1E1A3C;font-family:'Noto Serif KR', Georgia, serif;padding:112px 128px;display:flex;flex-direction:column">
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 100% 100%, #F4C3B3 0%, rgba(220,222,249,0) 32%)"></div>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 0% 0%, #B4B9F3 0%, rgba(220,222,249,0) 30%)"></div><h2 style="position:absolute;left:128px;top:80px;width:1664px;font-family:'Noto Serif KR', Georgia, serif;font-size:80px;font-weight:600;line-height:1.15;color:#1E1A3C">기존 서비스와의 차별점</h2><p style="position:absolute;left:128px;top:184px;width:1664px;font-size:32px;font-weight:600;line-height:1.5;color:#1E1A3C">생성형 AI 입력 속 개인정보를 막는 국내 상용 보안 솔루션은 이미 여러 개 있습니다.<br>본 프로젝트는 이들과 <u>대상 · 문서 · 결과 활용 · 검증 방식</u>에서 초점이 다릅니다.</p><div style="position:absolute;left:128px;top:300px;width:1664px;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px"><p style="font-size:26px;font-weight:600;color:#3434C8">기존 서비스 예시</p><p style="font-size:24px;font-weight:600;color:#2B2747;background:#FFFFFF;border:2px solid #C9CCF7;border-radius:999px;padding:4px 16px">지란지교소프트</p><p style="font-size:24px;font-weight:600;color:#2B2747;background:#FFFFFF;border:2px solid #C9CCF7;border-radius:999px;padding:4px 16px">파수AI</p><p style="font-size:24px;font-weight:600;color:#2B2747;background:#FFFFFF;border:2px solid #C9CCF7;border-radius:999px;padding:4px 16px">컴트루테크놀로지</p><p style="font-size:24px;font-weight:600;color:#2B2747;background:#FFFFFF;border:2px solid #C9CCF7;border-radius:999px;padding:4px 16px">윈스테크넷</p><p style="font-size:24px;font-weight:600;color:#2B2747;background:#FFFFFF;border:2px solid #C9CCF7;border-radius:999px;padding:4px 16px">Microsoft Presidio (오픈소스)</p></div>
+<div style="position:absolute;left:128px;top:370px;width:1664px;display:flex;flex-direction:column;background:#FAFAFE;border:2px solid #B4B9F3;border-radius:20px;overflow:hidden;box-shadow:0px 8px 24px rgba(52,52,200,0.10)">
+<div style="display:flex;flex-direction:row;background:#3434C8"><p style="width:240px;font-size:28px;font-weight:600;color:#FFFFFF;padding:12px 24px">구분</p><p style="flex:1;font-size:28px;font-weight:600;color:#FFFFFF;padding:12px 24px">기존 상용 서비스</p><p style="flex:1;font-size:28px;font-weight:600;color:#FFFFFF;padding:12px 24px">본 프로젝트</p></div><div style="display:flex;flex-direction:row;background:#FAFAFE;border-bottom:2px solid rgba(52,52,200,0.2)"><p style="width:240px;font-size:28px;font-weight:600;color:#3434C8;padding:14px 24px">대상</p><p style="flex:1;font-size:28px;font-weight:500;color:#4A4245;padding:14px 24px">기업·기관 (PC·네트워크 보안 제품)</p><p style="flex:1;font-size:28px;font-weight:600;color:#1E1A3C;padding:14px 24px;background:rgba(201,204,247,0.45)"><b>학생 개인</b>, 노트북에서 바로</p></div><div style="display:flex;flex-direction:row;background:#FAFAFE;border-bottom:2px solid rgba(52,52,200,0.2)"><p style="width:240px;font-size:28px;font-weight:600;color:#3434C8;padding:14px 24px">문서</p><p style="flex:1;font-size:28px;font-weight:500;color:#4A4245;padding:14px 24px">일반 업무 문서</p><p style="flex:1;font-size:28px;font-weight:600;color:#1E1A3C;padding:14px 24px;background:rgba(201,204,247,0.45)"><b>자소서·보고서·회의록</b> 등 학생 문서</p></div><div style="display:flex;flex-direction:row;background:#FAFAFE;border-bottom:2px solid rgba(52,52,200,0.2)"><p style="width:240px;font-size:28px;font-weight:600;color:#3434C8;padding:14px 24px">언어</p><p style="flex:1;font-size:28px;font-weight:500;color:#4A4245;padding:14px 24px">오픈소스는 영어 중심</p><p style="flex:1;font-size:28px;font-weight:600;color:#1E1A3C;padding:14px 24px;background:rgba(201,204,247,0.45)"><b>한국어 학생 문서</b>에 맞춰 학습</p></div><div style="display:flex;flex-direction:row;background:#FAFAFE;border-bottom:2px solid rgba(52,52,200,0.2)"><p style="width:240px;font-size:28px;font-weight:600;color:#3434C8;padding:14px 24px">결과 활용</p><p style="flex:1;font-size:28px;font-weight:500;color:#4A4245;padding:14px 24px">기업 보안 정책에 따른 탐지·차단</p><p style="flex:1;font-size:28px;font-weight:600;color:#1E1A3C;padding:14px 24px;background:rgba(201,204,247,0.45)">가명 처리 후 <b>답변 복원</b> → 첨삭 그대로 활용</p></div><div style="display:flex;flex-direction:row;background:#FAFAFE;border-bottom:2px solid rgba(52,52,200,0.2)"><p style="width:240px;font-size:28px;font-weight:600;color:#3434C8;padding:14px 24px">검증</p><p style="flex:1;font-size:28px;font-weight:500;color:#4A4245;padding:14px 24px">제품별 자체 기준</p><p style="flex:1;font-size:28px;font-weight:600;color:#1E1A3C;padding:14px 24px;background:rgba(201,204,247,0.45)">학생 문서 평가셋에서 <b>정규식·모델 성능을 숫자로 비교</b></p></div>
+</div>
+<p style="position:absolute;left:128px;top:850px;width:1664px;font-size:24px;font-weight:500;color:#3D3A66">※ 기존 서비스 내용은 공개된 보도·제품 설명을 바탕으로 대표적 특징만 정리했습니다.</p>
+</section>
+<section id="effects" data-transition="fade" style="background:#ededf0">
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 0% 100%, #f6c1aa 0%, #ededf000 32%)">
+  </div>
+  <div style="position:absolute; top:0; left:0; width:1920px; height:1080px; display:flex; flex-direction:column; background:radial-gradient(circle at 100% 0%, #b4b9f3 0%, #ededf000 30%)">
+  </div>
+  <h2 style="position:absolute; top:80px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:80px; font-weight:600; line-height:1.15; color:#1e1a3c">기대효과</h2>
+  <p style="position:absolute; top:184px; left:128px; width:1664px; font-family:'Noto Serif KR', Georgia, serif; font-size:32px; font-weight:600; line-height:1.5; color:#1e1a3c">이 모델은 <b>AI 사용을 막는 대신</b>, 개인정보를 지키면서 <u>안전하게 쓰는 방법</u>을 제공합니다.</p>
+  <div style="position:absolute; top:270px; left:128px; width:1664px; display:flex; flex-direction:column; gap:24px">
+    <div style="display:flex; flex-direction:row; gap:28px">
+      <div style="display:flex; flex-direction:column; gap:10px; flex:1; padding:22px 28px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+        <div style="display:flex; flex-direction:row">
+          <p style="padding:4px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">학생에게</p>
+        </div>
+        <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.3; color:#1e1a3c">지침을 지키기 쉽게</h3>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:27px; font-weight:600; line-height:1.45; color:#2b2747">개인정보를 미리 찾아 가려 주어, 학교 지침을<br>지키면서 첨삭에 AI를 쓰도록 돕습니다.</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; flex:1; padding:22px 28px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+        <div style="display:flex; flex-direction:row">
+          <p style="padding:4px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">함께 쓰는 사람에게</p>
+        </div>
+        <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.3; color:#1e1a3c">남의 정보까지 보호</h3>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:27px; font-weight:600; line-height:1.45; color:#2b2747">팀원·동아리원처럼 동의하지 않은<br>다른 사람의 개인정보까지 지킵니다.</p>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:row; gap:28px">
+      <div style="display:flex; flex-direction:column; gap:10px; flex:1; padding:22px 28px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+        <div style="display:flex; flex-direction:row">
+          <p style="padding:4px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">기술적으로</p>
+        </div>
+        <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.3; color:#1e1a3c">어떤 AI에도 연결 가능</h3>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:27px; font-weight:600; line-height:1.45; color:#2b2747">모든 처리가 노트북 안에서 이루어지고,<br>글을 생성하지 않아 어떤 AI 앞에도 붙일 수 있습니다.</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; flex:1; padding:22px 28px; background:#fafafe; border:2px solid #b4b9f3; border-radius:20px; box-shadow:0 8px 24px #3434c81a">
+        <div style="display:flex; flex-direction:row">
+          <p style="padding:4px 16px; font-family:'Noto Serif KR', Georgia, serif; font-size:24px; font-weight:600; color:#ffffff; background:#3434c8; border-radius:256px">확장 가능성</p>
+        </div>
+        <h3 style="font-family:'Noto Serif KR', Georgia, serif; font-size:34px; font-weight:600; line-height:1.3; color:#1e1a3c">기업 문제에도 적용</h3>
+        <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:27px; font-weight:600; line-height:1.45; color:#2b2747">회사가 허락하지 않은 AI를 직원이 몰래 쓰다<br>정보가 새는 <b>‘섀도우 AI’</b> 문제에도 쓸 수 있습니다.</p>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute; top:808px; left:228px; width:1464px; display:flex; flex-direction:column; align-items:center; padding:18px 40px; background:#ffffffbf; border:2px solid #3434c8; border-radius:36px">
+    <p style="font-family:'Noto Serif KR', Georgia, serif; font-size:32px; font-weight:600; line-height:1.45; text-align:center; color:#1e1a3c">→ AI를 <u>금지하지 않고</u>, <b>개인정보는 지키면서 안전하게 쓰게</b> 합니다.</p>
+  </div>
+</section>
+
+<section id="thanks" data-transition="fade" style="background:#EDEDF0;color:#1E1A3C;font-family:'Noto Serif KR', Georgia, serif;padding:128px;display:flex;flex-direction:column;justify-content:center">
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 0% 0%, #4A4AE6 0%, rgba(237,237,240,0) 40%)"></div>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 26% 22%, #F7C6B0 0%, rgba(237,237,240,0) 30%)"></div>
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:radial-gradient(circle at 100% 100%, #D9D9FA 0%, rgba(237,237,240,0) 38%)"></div>
+<h1 style="font-family:'Noto Serif KR', Georgia, serif;font-size:200px;font-weight:600;line-height:1.05;color:#1E1A3C">THANK YOU</h1>
+</section>
+</div>
+<div id="nav"></div>
+<script>
+const S=[...document.querySelectorAll('section')];let i=0;
+// connectors → svg
+document.querySelectorAll('x-connector').forEach(c=>{const host=c.parentElement;const cs=c.getAttribute('style')||'';
+ const col=(cs.match(/color:\s*([^;]+)/)||[])[1]||'#333';const w=parseFloat((cs.match(/border-width:\s*([\d.]+)/)||[])[1]||2);const dash=/dashed/.test(cs)?'8 6':(/dotted/.test(cs)?'2 5':'');
+ const [x1,y1,x2,y2]=['x1','y1','x2','y2'].map(a=>parseFloat(c.getAttribute(a)));const head=c.getAttribute('head')||'end';
+ const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');svg.setAttribute('style','position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:visible;pointer-events:none');
+ const id='m'+Math.random().toString(36).slice(2);svg.innerHTML=`<defs><marker id="${id}" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="${col}"/></marker></defs><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''} ${head!=='none'?`marker-end="url(#${id})"`:''} ${head==='both'?`marker-start="url(#${id})"`:''}/>`;
+ if(getComputedStyle(host).position==='static'&&host.tagName!=='SECTION')host.style.position='relative';host.appendChild(svg);});
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);const st=document.getElementById('stage');st.style.transform=`scale(${k}) translate(-50%,-50%)`;st.style.transformOrigin='0 0';st.style.left='50%';st.style.top='50%';st.style.transform=`translate(-50%,-50%) scale(${k})`;st.style.transformOrigin='50% 50%';}
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>s.classList.toggle('on',k===i));document.getElementById('nav').textContent=(i+1)+' / '+S.length;}
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key))show(i+1);if(['ArrowLeft','PageUp','Backspace'].includes(e.key))show(i-1);if(e.key==='Home')show(0);if(e.key==='End')show(S.length-1);});
+addEventListener('click',e=>show(e.clientX<innerWidth/3?i-1:i+1));addEventListener('resize',fit);fit();show(0);
+window.__show=show;
+</script></body></html>
